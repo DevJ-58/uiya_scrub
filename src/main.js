@@ -43,18 +43,18 @@ $('#story').innerHTML = SCENES.map((s, i) => {
   let h;
   const copy = `<div class="copy"><h2 class="title">${lines(s.title || [])}</h2><div><p class="body">${s.body || ''}</p></div></div>`;
   if (s.id === 'hero') h = `<h1 class="hv">UIYA — Université Internationale de Yamoussoukro</h1>${meta(s, i)}
-    <div class="copy"><p class="hname">Université Internationale de Yamoussoukro</p><div><p class="body">Licence et Master, dans un campus pensé pour apprendre.</p><span class="cue">Défiler</span></div></div>`;
+    <div class="copy glass"><p class="hname">Université Internationale de Yamoussoukro</p><div><p class="body">Licence et Master, dans un campus pensé pour apprendre.</p><span class="cue">Défiler</span></div></div>`;
   else if (s.type === 'stmt') h = `${meta(s, i)}<p class="st">${s.words.split(' ').map((w) => `<span class="w${w[0] === '*' ? ' e' : ''}">${w.replace('*', '')}</span>`).join(' ')}</p><span></span>`;
   else if (s.type === 'stats') h = `${meta(s, i)}
     <div class="big"><span class="n" data-n>300</span><p class="cap">étudiants aujourd’hui, contre 300 à l’ouverture</p></div>
-    <ul class="facts"><li><b>8</b><span>années d’existence</span></li><li><b>7</b><span>nouvelles filières</span></li><li><b>2</b><span>cycles : licence et master</span></li></ul>`;
-  else if (s.type === 'knock') h = `${meta(s, i)}<p class="kn1" data-kn="1">Plus de 200 places par amphithéâtre climatisé</p>
+    <ul class="facts"><li class="glass"><b>8</b><span>années d’existence</span></li><li class="glass"><b>7</b><span>nouvelles filières</span></li><li class="glass"><b>2</b><span>cycles : licence et master</span></li></ul>`;
+  else if (s.type === 'knock') h = `${meta(s, i)}<p class="kn1 glass" data-kn="1">Plus de 200 places par amphithéâtre climatisé</p>
     <div class="kn2" data-kn="2"><h2 class="title">${lines(['Étudier', 'dans de <em>bonnes</em>', 'conditions'])}</h2><p class="body">Des amphithéâtres climatisés et lumineux, conçus pour accueillir de grands effectifs.</p></div>`;
   else if (s.type === 'hl') h = `${meta(s, i)}<div class="copy"><ul class="hl">${s.hl.map((t) => `<li>${t}</li>`).join('')}</ul><div><p class="body">${s.body}</p></div></div>`;
   else if (s.type === 'track') h = `${meta(s, i)}<h2 class="title">${lines(['Sept nouvelles filières,', 'six domaines <em>d’avenir</em>'])}</h2>
-    <div class="rail"><ol>${s.list.map((t, k) => `<li><span class="i">${String(k + 1).padStart(2, '0')}</span><span class="t">${t}</span><span class="s">Licence · Master</span></li>`).join('')}</ol></div>`;
+    <div class="rail"><ol>${s.list.map((t, k) => `<li class="glass"><span class="i">${String(k + 1).padStart(2, '0')}</span><span class="t">${t}</span><span class="s">Licence · Master</span></li>`).join('')}</ol></div>`;
   else if (s.type === 'end') h = `${meta(s, i)}<span></span><div class="row"><p class="title" style="font-size:clamp(2rem,4.6vw,5.4rem)">${lines(['Une élite engagée', 'et <em>responsable</em>'])}</p>
-    <div><a class="cta" href="#contact">Rejoindre l’UIYA <span>→</span></a><p class="legal" style="margin-top:1.4rem">Yamoussoukro · Côte d’Ivoire</p></div></div>`;
+    <div><a class="cta glass" href="#contact">Rejoindre l’UIYA <span>→</span></a><p class="legal" style="margin-top:1.4rem">Yamoussoukro · Côte d’Ivoire</p></div></div>`;
   else h = `${meta(s, i)}${copy}`;
   if (s.mq) h += `<div class="mq" aria-hidden="true">${s.mq} — ${s.mq} —</div>`;
   return `<section class="scene ${s.lay || ''} ${s.cls || ''} ${s.type || ''}" id="${s.id}" style="height:${s.vh}vh"><div class="sticky">${h}</div></section>`;
