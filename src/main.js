@@ -1,13 +1,20 @@
 import './style.css';
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/inter';
-import '@fontsource-variable/archivo';
+import '@fontsource/playfair-display/700-italic.css';
+import '@fontsource/playfair-display/900.css';
+import '@fontsource/jetbrains-mono/500.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { CustomEase } from 'gsap/CustomEase';
+import { Flip } from 'gsap/Flip';
+import { Observer } from 'gsap/Observer';
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
+import { CAMPUS_POINTS } from './data/campus.js';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, CustomEase, Flip, Observer, DrawSVGPlugin, SplitText);
+CustomEase.create('uiya', '.76,0,.24,1');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,26 +23,7 @@ const sm = (t) => t * t * (3 - 2 * t);
 
 /* a / b = fenêtre vidéo au début / à la fin de la scène (le scroll la fait évoluer)
    full · ctr · wr · wl · none  —  fx : depth (plans de profondeur) · knock (texte rempli par la vidéo) */
-const SCENES = [
-  { id: 'hero', fx: 'depth', dir: 1, h0: 268, seq: 'hero', vh: 300, a: 'full', b: 'full', cls: 'hero', name: 'Accueil' },
-  { id: 'manifeste', type: 'stmt', vh: 280, a: 'none', b: 'none', name: 'Manifeste',
-    words: 'Depuis huit ans, l’UIYA forme une *élite *engagée *et *responsable : un campus pour apprendre, étudier et vivre.' },
-  { id: 'chiffres', type: 'stats', vh: 250, a: 'none', b: 'none', name: 'En chiffres' },
-  { id: 'campus', seq: 'campus', vh: 340, a: 'ctr', b: 'full', zoom: 0.08, lay: 'full', mq: 'CAMPUS', name: 'Le campus',
-    title: ['Un campus', '<em>ouvert</em> sur', 'l’horizon'], body: 'Des blocs de deux étages, de larges coursives et des terrasses qui prolongent les salles.' },
-  { id: 'apprendre', seq: 'apprendre', vh: 320, a: 'wr', b: 'wr', zoom: 0.06, lay: 'wr', name: 'Apprendre',
-    title: ['Apprendre', '<em>en pratique</em>'], body: 'Des salles informatiques et des cursus pensés pour la pratique, au plus près des métiers.' },
-  { id: 'amphis', fx: 'knock', type: 'knock', seq: 'amphis', vh: 460, a: 'full', b: 'full', name: 'Amphithéâtres' },
-  { id: 'biblio', type: 'hl', seq: 'biblio', vh: 380, a: 'wl', b: 'wl', zoom: 0.06, lay: 'wl', name: 'Bibliothèque',
-    hl: ['Droit,', 'gestion,', '<em>communication</em>'], body: 'Une bibliothèque organisée par filière, du droit au journalisme.' },
-  { id: 'filieres', type: 'track', vh: 420, a: 'none', b: 'none', name: 'Nouvelles filières',
-    list: ['Mines', 'Pétrole', 'Transport & logistique', 'Génie civil & BTP', 'Agronomie', 'Numérique'] },
-  { id: 'vie', seq: 'vie', vh: 380, a: 'wr', b: 'ctr', zoom: 0.06, lay: 'wr', name: 'Vie de campus',
-    title: ['Des espaces', '<em>soignés</em>'], body: 'Salles lumineuses et ventilées, toitures colorées : le campus se vit au quotidien.' },
-  { id: 'cite', seq: 'cite', vh: 520, a: 'ctr', b: 'full', zoom: 0.07, lay: 'full', mq: 'CITÉ', name: 'Cité universitaire',
-    title: ['La cité', '<em>universitaire</em>'], body: 'Chambres équipées, sanitaires, vidéosurveillance : vivre sur place, en sécurité.' },
-  { id: 'cloture', fx: 'depth', dir: -1, h0: 262, seq: 'cloture', vh: 330, a: 'full', b: 'full', type: 'end', name: 'UIYA' },
-];
+import { SCENES } from './core/scenes.js';
 
 /* ---------- DOM ---------- */
 const lines = (arr) => arr.map((t) => `<span class="l"><span>${t}</span></span>`).join('');
@@ -78,7 +66,7 @@ function buildMenu() {
     if (lenis) lenis.start();
     const done = () => { overlay.inert = true; previousFocus?.focus(); };
     if (RM) { overlay.style.opacity = '0'; gsap.delayedCall(.4, done); }
-    else gsap.to(overlay, { clipPath: 'circle(0px at calc(100% - 64px) 38px)', duration: .55, ease: 'expo.inOut', onComplete: done });
+    else gsap.to(overlay, { clipPath: 'circle(0px at calc(100% - 64px) 38px)', duration: .55, ease: 'uiya', onComplete: done });
   };
 
   const openMenu = () => {
@@ -93,7 +81,7 @@ function buildMenu() {
     if (RM) gsap.to(overlay, { opacity: 1, duration: .25 });
     else gsap.timeline()
       .set(overlay, { clipPath: 'circle(0px at calc(100% - 64px) 38px)', opacity: 1 })
-      .to(overlay, { clipPath: 'circle(150% at calc(100% - 64px) 38px)', duration: .9, ease: 'expo.inOut' })
+      .to(overlay, { clipPath: 'circle(150% at calc(100% - 64px) 38px)', duration: .9, ease: 'uiya' })
       .fromTo(overlay.querySelectorAll('.menu-link,.menu-card,.menu-legal'), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: .55, stagger: .04, ease: 'expo.out' }, .15);
   };
 
@@ -140,7 +128,7 @@ function loadSeq(n) {
 const near = (s, i) => { if (!s) return null; i = clamp(Math.round(i), 0, s.n - 1); if (s.b[i]) return s.b[i]; for (let d = 1; d < s.n; d++) { if (s.b[i - d]) return s.b[i - d]; if (s.b[i + d]) return s.b[i + d]; } return null; };
 
 /* ---------- Géométrie ---------- */
-let VW = innerWidth, VH = innerHeight, K = 1, RECT = {}, tops = [], cur = -1, lenis, scrimV = 0, lastKey = '';
+let VW = innerWidth, VH = innerHeight, K = 1, RECT = {}, tops = [], cur = -1, lenis, scrimV = 0, lastKey = '', immersiveStage = null;
 function rects() {
   const w = VW, h = VH, por = w / h < 0.9;
   RECT = { none: { x: 0, y: 0, w, h, o: 0 }, full: { x: 0, y: 0, w, h, o: 1 },
@@ -195,7 +183,7 @@ function depth(sc, p, ga) {
   const zs = 1 + 0.09 * p, zg = sc.dir > 0 ? 1 + 0.55 * p : 1 + 0.12 * p, ks = base * zs, kg = base * zg;
   put(ctx, b, RECT.full, zs, ga);
   const sh = (bh - sc.h0) * kg, gt = VH - sh; // sommet du sol à l'écran
-  if (!tw) { ctx.font = '900 100px "Archivo Variable"'; tw = ctx.measureText('UIYA').width / 100; }
+  if (!tw) { ctx.font = '900 100px "Playfair Display"'; tw = ctx.measureText('UIYA').width / 100; }
   const fs = Math.min(VH * 0.74, (VW * 0.92) / tw) * (sc.dir > 0 ? 1 + 0.14 * p : 1), cap = fs * 0.7;
   const e = sc.dir > 0 ? sm(clamp(p / 0.5)) : sm(clamp((p - 0.08) / 0.5));
   const by = sc.dir > 0 ? gt + cap * 0.2 * (1 - e) - cap * 0.34 * clamp((p - 0.5) * 2) : gt - cap * 0.04 + cap * 1.02 * e;
@@ -204,7 +192,7 @@ function depth(sc, p, ga) {
   mark.addColorStop(0, '#A81D3A');
   mark.addColorStop(.45, '#5D1340');
   mark.addColorStop(1, '#050649');
-  ctx.globalAlpha = ga * al; ctx.fillStyle = mark; ctx.font = `900 ${fs}px "Archivo Variable"`; ctx.textAlign = 'center';
+  ctx.globalAlpha = ga * al; ctx.fillStyle = mark; ctx.font = `900 ${fs}px "Playfair Display"`; ctx.textAlign = 'center';
   ctx.fillText('UIYA', VW / 2, by);
   octx.setTransform(K, 0, 0, K, 0, 0); octx.clearRect(0, 0, VW, VH); octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 1;
   octx.drawImage(b, 0, sc.h0, bw, bh - sc.h0, (VW - bw * kg) / 2, gt, bw * kg, sh);
@@ -218,7 +206,7 @@ function knock(sc, p, ga) {
   const s = seqs[sc.seq], f = p * (s?.n - 1 || 0), b = near(s, f); if (!b) return;
   const zp = sm(clamp((p - 0.14) / 0.62)), Z = 1 + 30 * zp * zp, fs = Math.min(VW * 0.4, VH * 0.8), by = VH * 0.5 + fs * 0.33;
   octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, off.width, off.height);
-  octx.setTransform(K, 0, 0, K, 0, 0); octx.font = `900 ${fs}px "Archivo Variable"`; octx.textAlign = 'left'; octx.fillStyle = '#000';
+  octx.setTransform(K, 0, 0, K, 0, 0); octx.font = `900 ${fs}px "Playfair Display"`; octx.textAlign = 'left'; octx.fillStyle = '#000';
   const w2 = octx.measureText('2').width, w0 = octx.measureText('0').width, tot = octx.measureText('200+').width;
   const ox = VW / 2 - tot / 2 + w2 + w0 * 0.17, oy = by - fs * 0.33;
   const px = ox + (VW / 2 - ox) * zp, py = oy + (VH / 2 - oy) * zp;
@@ -237,6 +225,9 @@ function tick() {
   $('.bar')?.classList.toggle('scrolled', y > 80);
   let k = 0; for (let i = 1; i < tops.length; i++) if (y >= tops[i].top - VH) k = i;
   cur = k; const sc = SCENES[k], t = tops[k], prev = k ? SCENES[k - 1] : null;
+  const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  const folio = $('#folio');
+  if (folio) folio.textContent = `${roman[k] || String(k + 1)} / XI`;
   $$('.menu-link').forEach((link, i) => {
     if (i === k) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
@@ -247,13 +238,13 @@ function tick() {
   if (key !== lastKey) {
     lastKey = key; ctx.setTransform(K, 0, 0, K, 0, 0); ctx.clearRect(0, 0, VW, VH);
     const ps = prev && seqs[prev.seq], bp = ps && u < 1 ? near(ps, ps.n - 1) : null;
-    let target = 0;
+    let target = 0, rc = RECT.full;
     if (sc.fx) {
       if (bp) { clipped(ctx, RECT[prev.b], () => put(ctx, bp, RECT[prev.b], 1 + (prev.zoom || 0.06), 1 - u)); }
       sc.fx === 'depth' ? depth(sc, p, u) : knock(sc, p, u);
       target = sc.fx === 'depth' ? 0.9 : 0;
     } else if (sc.seq) {
-      let rc = lerpR(RECT[sc.a], RECT[sc.b], sm(clamp(p / 0.42)));
+      rc = lerpR(RECT[sc.a], RECT[sc.b], sm(clamp(p / 0.42)));
       if (prev && u < 1) rc = lerpR(RECT[prev.b], rc, u);
       const s = seqs[sc.seq], z = RM ? 1 : 1 + (sc.zoom || 0.06) * p;
       if (rc.o > 0.01) clipped(ctx, rc, () => {
@@ -263,6 +254,22 @@ function tick() {
       target = (rc.o * rc.w * rc.h) / (VW * VH);
     }
     ctx.globalAlpha = 1; scrimV += (target - scrimV) * 0.25; scrim.style.opacity = scrimV;
+    if (immersiveStage) {
+      const s = sc.seq && seqs[sc.seq];
+      const f = s ? p * (s.n - 1) : 0;
+      const i0 = Math.floor(f);
+      immersiveStage.setFramePair(near(s, i0), near(s, i0 + 1));
+      immersiveStage.setState({
+        rect: rc,
+        radius: rc.w === VW && rc.h === VH ? 0 : 28 * (1 - clamp(Math.min(rc.w / VW, rc.h / VH) * 1.25)),
+        mix: s ? f - i0 : 0,
+        velocity: lenis ? lenis.velocity / 12 : 0,
+        transition: sc.fx === 'knock' ? 0 : 0,
+        zoom: sc.fx === 'knock' ? 1 + 30 * sm(clamp((p - 0.14) / 0.62)) ** 2 : 1 + (sc.zoom || 0.06) * p,
+        mouseX: 0,
+        mouseY: 0
+      });
+    }
     let desiredDark;
     if (sc.fx === 'knock') desiredDark = p > 0.7;
     else if (sc.fx === 'depth') desiredDark = false;
@@ -316,8 +323,50 @@ function buildText() {
   buildMenu();
   manifest = await (await fetch('/seq/manifest.json')).json();
   toLoad = manifest.hero.frames + manifest.campus.frames;
-  await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('400 100px "Instrument Serif"'), document.fonts.load('900 100px "Archivo Variable"'), document.fonts.ready]);
+  await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('900 100px "Playfair Display"'), document.fonts.load('700 italic 100px "Playfair Display"'), document.fonts.ready]);
   resize(); measure(); buildText();
+  if (matchMedia('(max-width:768px)').matches) {
+    const campus = $('#campus .sticky');
+    const mobile = document.createElement('div');
+    mobile.className = 'campus-mobile';
+    mobile.innerHTML = CAMPUS_POINTS.map((point) => `<details><summary>${point.nom}</summary><p>${point.caracteristiques.join(' · ')}</p></details>`).join('');
+    campus?.append(mobile);
+  } else if (!RM) {
+    try {
+      const canvas = $('#campus-3d');
+      canvas.hidden = false;
+      const { createCampusFlight } = await import('./core/campus3d.js');
+      createCampusFlight(canvas, gsap, ScrollTrigger);
+    } catch {
+      $('#campus-3d').hidden = true;
+    }
+  }
+  const filierePanel = $('#filieres-panel'), filiereTitle = $('#filieres-title');
+  let flippedCard = null;
+  $$('.rail li').forEach((card) => card.addEventListener('click', () => {
+    if (RM) return;
+    flippedCard = card;
+    const title = card.querySelector('.t')?.textContent || '';
+    filiereTitle.textContent = title;
+    const state = Flip.getState(card);
+    filierePanel.hidden = false;
+    Flip.from(state, { duration: .75, ease: 'uiya', absolute: true });
+  }));
+  if (!RM) Observer.create({
+    target: $('.rail'),
+    type: 'touch,pointer',
+    onPress: () => document.body.classList.add('dragging'),
+    onRelease: () => document.body.classList.remove('dragging')
+  });
+  $('.filieres-close')?.addEventListener('click', () => {
+    if (!flippedCard) return;
+    const state = Flip.getState(filierePanel);
+    filierePanel.hidden = true;
+    Flip.from(state, { duration: .55, ease: 'uiya', onComplete: () => { flippedCard = null; } });
+  });
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && filierePanel && !filierePanel.hidden) $('.filieres-close')?.click();
+  });
   addEventListener('resize', () => { resize(); measure(); ScrollTrigger.refresh(); });
   ScrollTrigger.addEventListener('refresh', measure);
   if (!RM) {
@@ -326,6 +375,22 @@ function buildText() {
     gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
     document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
       const tg = $(a.getAttribute('href')); if (tg) { e.preventDefault(); lenis.scrollTo(tg, { duration: 2.4, easing: (t) => 1 - Math.pow(1 - t, 4) }); } }));
+  }
+  if (!RM && matchMedia('(min-width: 769px)').matches) {
+    try {
+      const { createStage } = await import('./core/stage.js');
+      immersiveStage = await createStage($('#webgl-stage'), {
+        onContextLost: () => { canvas.hidden = false; $('#webgl-stage').hidden = true; immersiveStage = null; }
+      });
+      canvas.hidden = true;
+      const first = near(seqs.hero, 0);
+      if (first) immersiveStage.setFramePair(first, near(seqs.hero, 1) || first);
+    } catch {
+      canvas.hidden = false;
+      $('#webgl-stage').hidden = true;
+    }
+  } else {
+    $('#webgl-stage').hidden = true;
   }
   gsap.ticker.add(tick); tick();
   gsap.timeline().to('#load .ln', { yPercent: -12, duration: 0.6, ease: 'power2.out' }, 0)
