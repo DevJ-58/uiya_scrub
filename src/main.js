@@ -1,0 +1,244 @@
+import './style.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/archivo';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const sm = (t) => t * t * (3 - 2 * t);
+
+/* a / b = fenêtre vidéo au début / à la fin de la scène (le scroll la fait évoluer)
+   full · ctr · wr · wl · none  —  fx : depth (plans de profondeur) · knock (texte rempli par la vidéo) */
+const SCENES = [
+  { id: 'hero', fx: 'depth', dir: 1, h0: 268, seq: 'hero', vh: 300, a: 'full', b: 'full', cls: 'hero', name: 'Accueil' },
+  { id: 'manifeste', type: 'stmt', vh: 280, a: 'none', b: 'none', name: 'Manifeste',
+    words: 'Depuis huit ans, l’UIYA forme une *élite *engagée *et *responsable : un campus pour apprendre, étudier et vivre.' },
+  { id: 'chiffres', type: 'stats', vh: 250, a: 'none', b: 'none', name: 'En chiffres' },
+  { id: 'campus', seq: 'campus', vh: 340, a: 'ctr', b: 'full', zoom: 0.08, lay: 'full', mq: 'CAMPUS', name: 'Le campus',
+    title: ['Un campus', '<em>ouvert</em> sur', 'l’horizon'], body: 'Des blocs de deux étages, de larges coursives et des terrasses qui prolongent les salles.' },
+  { id: 'apprendre', seq: 'apprendre', vh: 320, a: 'wr', b: 'wr', zoom: 0.06, lay: 'wr', name: 'Apprendre',
+    title: ['Apprendre', '<em>en pratique</em>'], body: 'Des salles informatiques et des cursus pensés pour la pratique, au plus près des métiers.' },
+  { id: 'amphis', fx: 'knock', type: 'knock', seq: 'amphis', vh: 460, a: 'full', b: 'full', name: 'Amphithéâtres' },
+  { id: 'biblio', type: 'hl', seq: 'biblio', vh: 380, a: 'wl', b: 'wl', zoom: 0.06, lay: 'wl', name: 'Bibliothèque',
+    hl: ['Droit,', 'gestion,', '<em>communication</em>'], body: 'Une bibliothèque organisée par filière, du droit au journalisme.' },
+  { id: 'filieres', type: 'track', vh: 420, a: 'none', b: 'none', name: 'Nouvelles filières',
+    list: ['Mines', 'Pétrole', 'Transport & logistique', 'Génie civil & BTP', 'Agronomie', 'Numérique'] },
+  { id: 'vie', seq: 'vie', vh: 380, a: 'wr', b: 'ctr', zoom: 0.06, lay: 'wr', name: 'Vie de campus',
+    title: ['Des espaces', '<em>soignés</em>'], body: 'Salles lumineuses et ventilées, toitures colorées : le campus se vit au quotidien.' },
+  { id: 'cite', seq: 'cite', vh: 520, a: 'ctr', b: 'full', zoom: 0.07, lay: 'full', mq: 'CITÉ', name: 'Cité universitaire',
+    title: ['La cité', '<em>universitaire</em>'], body: 'Chambres équipées, sanitaires, vidéosurveillance : vivre sur place, en sécurité.' },
+  { id: 'cloture', fx: 'depth', dir: -1, h0: 262, seq: 'cloture', vh: 330, a: 'full', b: 'full', type: 'end', name: 'UIYA' },
+];
+
+/* ---------- DOM ---------- */
+const lines = (arr) => arr.map((t) => `<span class="l"><span>${t}</span></span>`).join('');
+const meta = (s, i) => `<div class="meta"><b>${String(i + 1).padStart(2, '0')}</b>${s.name}</div>`;
+$('#story').innerHTML = SCENES.map((s, i) => {
+  let h;
+  const copy = `<div class="copy"><h2 class="title">${lines(s.title || [])}</h2><div><p class="body">${s.body || ''}</p></div></div>`;
+  if (s.id === 'hero') h = `<h1 class="hv">UIYA — Université Internationale de Yamoussoukro</h1>${meta(s, i)}
+    <div class="copy"><p class="hname">Université Internationale de Yamoussoukro</p><div><p class="body">Licence et Master, dans un campus pensé pour apprendre.</p><span class="cue">Défiler</span></div></div>`;
+  else if (s.type === 'stmt') h = `${meta(s, i)}<p class="st">${s.words.split(' ').map((w) => `<span class="w${w[0] === '*' ? ' e' : ''}">${w.replace('*', '')}</span>`).join(' ')}</p><span></span>`;
+  else if (s.type === 'stats') h = `${meta(s, i)}
+    <div class="big"><span class="n" data-n>300</span><p class="cap">étudiants aujourd’hui, contre 300 à l’ouverture</p></div>
+    <ul class="facts"><li><b>8</b><span>années d’existence</span></li><li><b>7</b><span>nouvelles filières</span></li><li><b>2</b><span>cycles : licence et master</span></li></ul>`;
+  else if (s.type === 'knock') h = `${meta(s, i)}<p class="kn1" data-kn="1">Plus de 200 places par amphithéâtre climatisé</p>
+    <div class="kn2" data-kn="2"><h2 class="title">${lines(['Étudier', 'dans de <em>bonnes</em>', 'conditions'])}</h2><p class="body">Des amphithéâtres climatisés et lumineux, conçus pour accueillir de grands effectifs.</p></div>`;
+  else if (s.type === 'hl') h = `${meta(s, i)}<div class="copy"><ul class="hl">${s.hl.map((t) => `<li>${t}</li>`).join('')}</ul><div><p class="body">${s.body}</p></div></div>`;
+  else if (s.type === 'track') h = `${meta(s, i)}<h2 class="title">${lines(['Sept nouvelles filières,', 'six domaines <em>d’avenir</em>'])}</h2>
+    <div class="rail"><ol>${s.list.map((t, k) => `<li><span class="i">${String(k + 1).padStart(2, '0')}</span><span class="t">${t}</span><span class="s">Licence · Master</span></li>`).join('')}</ol></div>`;
+  else if (s.type === 'end') h = `${meta(s, i)}<span></span><div class="row"><p class="title" style="font-size:clamp(2rem,4.6vw,5.4rem)">${lines(['Une élite engagée', 'et <em>responsable</em>'])}</p>
+    <div><a class="cta" href="#contact">Rejoindre l’UIYA <span>→</span></a><p class="legal" style="margin-top:1.4rem">Yamoussoukro · Côte d’Ivoire</p></div></div>`;
+  else h = `${meta(s, i)}${copy}`;
+  if (s.mq) h += `<div class="mq" aria-hidden="true">${s.mq} — ${s.mq} —</div>`;
+  return `<section class="scene ${s.lay || ''} ${s.cls || ''} ${s.type || ''}" id="${s.id}" style="height:${s.vh}vh"><div class="sticky">${h}</div></section>`;
+}).join('');
+
+/* ---------- Séquences ---------- */
+const canvas = $('#stage'), ctx = canvas.getContext('2d');
+const off = document.createElement('canvas'), octx = off.getContext('2d');
+const seqs = {}; let manifest, loaded = 0, toLoad = 1;
+function loadSeq(n) {
+  if (seqs[n]) return seqs[n].p;
+  const m = manifest[n], s = (seqs[n] = { n: m.frames, b: new Array(m.frames) });
+  s.p = (async () => {
+    for (let i = 0; i < m.frames; i += 10) {
+      await Promise.all(Array.from({ length: Math.min(10, m.frames - i) }, async (_, j) => {
+        try { const r = await fetch(`${m.dir}${String(i + j + 1).padStart(4, '0')}.webp`); s.b[i + j] = await createImageBitmap(await r.blob()); } catch {}
+        loaded++; $('#load .pc').textContent = Math.min(100, Math.round((loaded / toLoad) * 100));
+      }));
+    }
+  })();
+  return s.p;
+}
+const near = (s, i) => { if (!s) return null; i = clamp(Math.round(i), 0, s.n - 1); if (s.b[i]) return s.b[i]; for (let d = 1; d < s.n; d++) { if (s.b[i - d]) return s.b[i - d]; if (s.b[i + d]) return s.b[i + d]; } return null; };
+
+/* ---------- Géométrie ---------- */
+let VW = innerWidth, VH = innerHeight, K = 1, RECT = {}, tops = [], cur = -1, lenis, scrimV = 0, lastKey = '';
+function rects() {
+  const w = VW, h = VH, por = w / h < 0.9;
+  RECT = { none: { x: 0, y: 0, w, h, o: 0 }, full: { x: 0, y: 0, w, h, o: 1 },
+    ctr: por ? { x: w * 0.08, y: h * 0.22, w: w * 0.84, h: h * 0.3, o: 1 } : { x: w * 0.3, y: h * 0.26, w: w * 0.4, h: h * 0.42, o: 1 },
+    wr: por ? { x: w * 0.05, y: h * 0.14, w: w * 0.9, h: h * 0.28, o: 1 } : { x: w * 0.47, y: h * 0.25, w: w * 0.49, h: h * 0.5, o: 1 },
+    wl: por ? { x: w * 0.05, y: h * 0.14, w: w * 0.9, h: h * 0.28, o: 1 } : { x: w * 0.04, y: h * 0.25, w: w * 0.49, h: h * 0.5, o: 1 } };
+}
+function resize() {
+  VW = innerWidth; VH = innerHeight; const dpr = Math.min(devicePixelRatio || 1, 2); K = Math.min(dpr, 2000 / VW);
+  for (const c of [canvas, off]) { c.width = Math.round(VW * K); c.height = Math.round(VH * K); }
+  rects(); lastKey = '';
+}
+const lerpR = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * t; return o; };
+const measure = () => { tops = SCENES.map((s) => { const e = document.getElementById(s.id); return { top: e.offsetTop, h: e.offsetHeight }; }); };
+
+/* ---------- Primitives de dessin ---------- */
+function put(c, b, rc, z, a) {
+  const k = Math.max(rc.w / b.width, rc.h / b.height) * z, w = b.width * k, h = b.height * k;
+  c.globalAlpha = a; c.drawImage(b, rc.x + (rc.w - w) / 2, rc.y + (rc.h - h) / 2, w, h);
+}
+function clipped(c, rc, fn) { c.save(); c.beginPath(); c.rect(rc.x, rc.y, rc.w, rc.h); c.clip(); fn(); c.restore(); }
+function frames(c, s, f, rc, z, a) { // image courante + fondu vers la suivante = fluidité entre deux images
+  const i0 = Math.floor(f), a1 = f - i0, b0 = near(s, i0); if (b0) put(c, b0, rc, z, a);
+  if (a1 > 0.02) { const b1 = near(s, i0 + 1); if (b1) put(c, b1, rc, z, a * a1); }
+}
+
+/* PROFONDEUR : ciel · texte géant · sol qui monte (parallaxe à trois plans) */
+let tw = 0;
+function depth(sc, p, ga) {
+  const s = seqs[sc.seq], b = near(s, p * (s?.n - 1 || 0)); if (!b) return;
+  const bw = b.width, bh = b.height, base = Math.max(VW / bw, VH / bh);
+  const zs = 1 + 0.09 * p, zg = sc.dir > 0 ? 1 + 0.55 * p : 1 + 0.12 * p, ks = base * zs, kg = base * zg;
+  put(ctx, b, RECT.full, zs, ga);
+  const sh = (bh - sc.h0) * kg, gt = VH - sh; // sommet du sol à l'écran
+  if (!tw) { ctx.font = '400 100px "Instrument Serif"'; tw = ctx.measureText('UIYA').width / 100; }
+  const fs = Math.min(VH * 0.74, (VW * 0.92) / tw) * (sc.dir > 0 ? 1 + 0.14 * p : 1), cap = fs * 0.7;
+  const e = sc.dir > 0 ? sm(clamp(p / 0.5)) : sm(clamp((p - 0.08) / 0.5));
+  const by = sc.dir > 0 ? gt + cap * 0.2 * (1 - e) - cap * 0.34 * clamp((p - 0.5) * 2) : gt - cap * 0.04 + cap * 1.02 * e;
+  const al = sc.dir > 0 ? 1 - sm(clamp((p - 0.72) / 0.22)) : 1;
+  ctx.globalAlpha = ga * al; ctx.fillStyle = '#0d1630'; ctx.font = `400 ${fs}px "Instrument Serif"`; ctx.textAlign = 'center';
+  ctx.fillText('UIYA', VW / 2, by);
+  octx.setTransform(K, 0, 0, K, 0, 0); octx.clearRect(0, 0, VW, VH); octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 1;
+  octx.drawImage(b, 0, sc.h0, bw, bh - sc.h0, (VW - bw * kg) / 2, gt, bw * kg, sh);
+  const g = octx.createLinearGradient(0, gt, 0, gt + 70); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  octx.globalCompositeOperation = 'destination-in'; octx.fillStyle = g; octx.fillRect(0, 0, VW, VH);
+  ctx.globalAlpha = ga; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0); ctx.setTransform(K, 0, 0, K, 0, 0);
+}
+
+/* KNOCK : « 200 » rempli par la vidéo, on zoome à l'intérieur jusqu'au plein cadre */
+function knock(sc, p, ga) {
+  const s = seqs[sc.seq], f = p * (s?.n - 1 || 0), b = near(s, f); if (!b) return;
+  const zp = sm(clamp((p - 0.14) / 0.62)), Z = 1 + 30 * zp * zp, fs = Math.min(VW * 0.4, VH * 0.8), by = VH * 0.5 + fs * 0.33;
+  octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, off.width, off.height);
+  octx.setTransform(K, 0, 0, K, 0, 0); octx.font = `400 ${fs}px "Instrument Serif"`; octx.textAlign = 'left'; octx.fillStyle = '#000';
+  const w2 = octx.measureText('2').width, w0 = octx.measureText('0').width, tot = octx.measureText('200+').width;
+  const ox = VW / 2 - tot / 2 + w2 + w0 * 0.17, oy = by - fs * 0.33;
+  const px = ox + (VW / 2 - ox) * zp, py = oy + (VH / 2 - oy) * zp;
+  octx.save(); octx.translate(px, py); octx.scale(Z, Z); octx.translate(-ox, -oy); octx.fillText('200+', VW / 2 - tot / 2, by); octx.restore();
+  octx.globalCompositeOperation = 'source-in'; octx.setTransform(K, 0, 0, K, 0, 0); put(octx, b, RECT.full, 1.04, 1);
+  const ua = sm(clamp((p - 0.6) / 0.28));
+  put(ctx, b, RECT.full, 1.04, ga * ua);
+  ctx.globalAlpha = ga; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0); ctx.setTransform(K, 0, 0, K, 0, 0);
+}
+
+/* ---------- Boucle maître ---------- */
+const prog = $('#prog'), scrim = $('#scrim');
+function tick() {
+  const y = lenis ? lenis.scroll : scrollY;
+  let k = 0; for (let i = 1; i < tops.length; i++) if (y >= tops[i].top - VH) k = i;
+  cur = k; const sc = SCENES[k], t = tops[k], prev = k ? SCENES[k - 1] : null;
+  const p = clamp((y - t.top) / Math.max(1, t.h - VH));
+  const u = prev && y < t.top ? sm(clamp((y - (t.top - VH)) / VH)) : 1;
+  const key = `${k}|${p.toFixed(4)}|${u.toFixed(3)}`;
+  if (key !== lastKey) {
+    lastKey = key; ctx.setTransform(K, 0, 0, K, 0, 0); ctx.clearRect(0, 0, VW, VH);
+    const ps = prev && seqs[prev.seq], bp = ps && u < 1 ? near(ps, ps.n - 1) : null;
+    let target = 0;
+    if (sc.fx) {
+      if (bp) { clipped(ctx, RECT[prev.b], () => put(ctx, bp, RECT[prev.b], 1 + (prev.zoom || 0.06), 1 - u)); }
+      sc.fx === 'depth' ? depth(sc, p, u) : knock(sc, p, u);
+      target = sc.fx === 'depth' ? 0.9 : 0;
+    } else if (sc.seq) {
+      let rc = lerpR(RECT[sc.a], RECT[sc.b], sm(clamp(p / 0.42)));
+      if (prev && u < 1) rc = lerpR(RECT[prev.b], rc, u);
+      const s = seqs[sc.seq], z = RM ? 1 : 1 + (sc.zoom || 0.06) * p;
+      if (rc.o > 0.01) clipped(ctx, rc, () => {
+        frames(ctx, s, p * (s.n - 1), rc, z, rc.o);
+        if (bp) put(ctx, bp, rc, 1 + (prev.zoom || 0.06), rc.o * (1 - u));
+      });
+      target = (rc.o * rc.w * rc.h) / (VW * VH);
+    }
+    ctx.globalAlpha = 1; scrimV += (target - scrimV) * 0.25; scrim.style.opacity = scrimV;
+    const lt = sc.fx === 'depth' && u > 0.5; document.body.classList.toggle('light', lt); scrim.classList.toggle('b', sc.fx === 'depth');
+  }
+  prog.style.transform = `scaleX(${clamp(y / (document.body.scrollHeight - VH))})`;
+}
+
+/* ---------- Texte : révélations (temps) + éléments liés au scroll (scrub) ---------- */
+const plays = [];
+function buildText() {
+  SCENES.forEach((sc) => {
+    const el = document.getElementById(sc.id), S = (q) => el.querySelectorAll(q);
+    const ls = S('.l>span'), fx = S('.meta,.body:not(.kn2 .body),.cue,.cap,.facts li,.cta,.legal,.rail li,.hname,.hl,.kn1');
+    const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
+    if (sc.type !== 'knock') tl.fromTo(ls, { yPercent: 112 }, { yPercent: 0, duration: 1.3, stagger: 0.09 }, 0);
+    tl.fromTo(S('.meta'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 0.1);
+    if (sc.type !== 'stmt' && sc.type !== 'hl' && sc.type !== 'knock') tl.fromTo([...fx].filter((n) => !n.classList.contains('meta')), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07 }, 0.2);
+    else if (sc.type === 'hl') tl.fromTo(S('.body'), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1 }, 0.4);
+    if (!RM) {
+      const trg = { trigger: el, start: 'top top', end: 'bottom bottom', scrub: true };
+      if (sc.type === 'stmt') gsap.fromTo(S('.w'), { opacity: 0.14 }, { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { ...trg, start: 'top 55%', end: 'bottom 75%' } });
+      if (sc.type === 'hl') gsap.fromTo(S('.hl li'), { opacity: 0.16 }, { opacity: 1, ease: 'none', stagger: { each: 0.3 }, scrollTrigger: { ...trg, start: 'top 30%', end: 'bottom 80%' } });
+      if (sc.mq) gsap.fromTo($('.mq', el), { xPercent: 6 }, { xPercent: -52, ease: 'none', scrollTrigger: { ...trg, start: 'top bottom', end: 'bottom top' } });
+      if (sc.type === 'stats') { const n = $('[data-n]', el), o = { v: 300 };
+        gsap.to(o, { v: 2000, ease: 'none', snap: { v: 10 }, scrollTrigger: { ...trg, start: 'top 45%', end: 'bottom 85%' },
+          onUpdate: () => (n.textContent = Math.round(o.v).toLocaleString('fr-FR').replace(/\s/g, ' ')) }); }
+      if (sc.type === 'knock') {
+        gsap.timeline({ scrollTrigger: trg }).fromTo('.kn1', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.02).to('.kn1', { autoAlpha: 0, duration: 0.07 }, 0.15)
+          .fromTo('.kn2', { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.1 }, 0.82);
+        gsap.fromTo(S('.kn2 .l>span'), { yPercent: 112 }, { yPercent: 0, stagger: 0.02, ease: 'none', scrollTrigger: { ...trg, start: 'top 20%', end: 'bottom bottom' } });
+      }
+      if (sc.type === 'track') { const ol = $('ol', el);
+        gsap.to(ol, { x: () => -(ol.scrollWidth - VW + parseFloat(getComputedStyle($('.sticky', el)).paddingLeft) * 2), ease: 'none',
+          scrollTrigger: { ...trg, invalidateOnRefresh: true } }); }
+      if (sc.id === 'hero') gsap.to(S('.hname,.body,.cue'), { autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top top', end: '28% top', scrub: true } });
+    } else tl.progress(1);
+    if (!RM && sc.type !== 'knock') {
+      const st = ScrollTrigger.create({ trigger: el, start: 'top 38%', end: 'bottom 62%',
+        onToggle: (s) => { if (!document.body.classList.contains('ready')) return; s.isActive ? tl.timeScale(1).play() : tl.timeScale(1.8).reverse(); } });
+      plays.push({ st, tl });
+    }
+  });
+}
+
+/* ---------- Démarrage ---------- */
+(async function init() {
+  manifest = await (await fetch('/seq/manifest.json')).json();
+  toLoad = manifest.hero.frames + manifest.campus.frames;
+  await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('400 100px "Instrument Serif"'), document.fonts.ready]);
+  resize(); measure(); buildText();
+  addEventListener('resize', () => { resize(); measure(); ScrollTrigger.refresh(); });
+  ScrollTrigger.addEventListener('refresh', measure);
+  if (!RM) {
+    lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+      const tg = $(a.getAttribute('href')); if (tg) { e.preventDefault(); lenis.scrollTo(tg, { duration: 2.4, easing: (t) => 1 - Math.pow(1 - t, 4) }); } }));
+  }
+  gsap.ticker.add(tick); tick();
+  gsap.timeline().to('#load .ln', { yPercent: -12, duration: 0.6, ease: 'power2.out' }, 0)
+    .to('#load', { yPercent: -100, duration: RM ? 0 : 1.2, ease: 'expo.inOut', onStart: () => document.body.classList.add('ready') }, 0.5)
+    .add(() => plays.forEach((q) => q.st.isActive && q.tl.play()), 1.1);
+  if (!RM && matchMedia('(pointer:fine)').matches) {
+    const c = $('#cur'); let x = 0, y = 0, cx = 0, cy = 0; c.style.opacity = 1;
+    addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; });
+    gsap.ticker.add(() => { cx += (x - cx) * 0.16; cy += (y - cy) * 0.16; c.style.transform = `translate3d(${cx}px,${cy}px,0)`; });
+    document.addEventListener('pointerover', (e) => c.classList.toggle('on', !!e.target.closest('a')));
+  }
+  for (const n of ['apprendre', 'amphis', 'biblio', 'vie', 'cite', 'cloture']) await loadSeq(n);
+})();
