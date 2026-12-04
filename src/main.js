@@ -10,6 +10,7 @@ import Lenis from 'lenis';
 gsap.registerPlugin(ScrollTrigger);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const sm = (t) => t * t * (3 - 2 * t);
 
@@ -59,6 +60,65 @@ $('#story').innerHTML = SCENES.map((s, i) => {
   if (s.mq) h += `<div class="mq" aria-hidden="true">${s.mq} — ${s.mq} —</div>`;
   return `<section class="scene ${s.lay || ''} ${s.cls || ''} ${s.type || ''}" id="${s.id}" style="height:${s.vh}vh"><div class="sticky">${h}</div></section>`;
 }).join('');
+
+function buildMenu() {
+  const overlay = $('#menu-overlay'), button = $('.menu-button'), scenes = $('.menu-scenes');
+  scenes.innerHTML = SCENES.map((s, i) =>
+    `<a href="#${s.id}" class="menu-link" data-scene="${i}"${i === 0 ? ' aria-current="true"' : ''}><span>${String(i + 1).padStart(2, '0')}</span><b>${s.name}</b><i></i></a>`
+  ).join('');
+  const story = $('#story'), links = [...overlay.querySelectorAll('.menu-link,.menu-join')];
+  let open = false, previousFocus;
+
+  const closeMenu = () => {
+    if (!open) return;
+    open = false;
+    button.setAttribute('aria-expanded', 'false');
+    overlay.setAttribute('aria-hidden', 'true');
+    story.inert = false;
+    if (lenis) lenis.start();
+    const done = () => { overlay.inert = true; previousFocus?.focus(); };
+    if (RM) { overlay.style.opacity = '0'; gsap.delayedCall(.4, done); }
+    else gsap.to(overlay, { clipPath: 'circle(0px at calc(100% - 64px) 38px)', duration: .55, ease: 'expo.inOut', onComplete: done });
+  };
+
+  const openMenu = () => {
+    open = true;
+    previousFocus = document.activeElement;
+    button.setAttribute('aria-expanded', 'true');
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.inert = false;
+    story.inert = true;
+    if (lenis) lenis.stop();
+    overlay.focus?.();
+    if (RM) gsap.to(overlay, { opacity: 1, duration: .25 });
+    else gsap.timeline()
+      .set(overlay, { clipPath: 'circle(0px at calc(100% - 64px) 38px)', opacity: 1 })
+      .to(overlay, { clipPath: 'circle(150% at calc(100% - 64px) 38px)', duration: .9, ease: 'expo.inOut' })
+      .fromTo(overlay.querySelectorAll('.menu-link,.menu-card,.menu-legal'), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: .55, stagger: .04, ease: 'expo.out' }, .15);
+  };
+
+  button.addEventListener('click', () => open ? closeMenu() : openMenu());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open) closeMenu();
+    if (e.key === 'Tab' && open) {
+      const focusable = [...overlay.querySelectorAll('a,button,[tabindex]:not([tabindex="-1"])')].filter((el) => !el.hidden);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  links.forEach((link) => link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = $(link.getAttribute('href'));
+    closeMenu();
+    if (target) {
+      if (lenis) lenis.scrollTo(target, { duration: 2.2, easing: (t) => 1 - Math.pow(1 - t, 4) });
+      else target.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+    }
+  }));
+  overlay.inert = true;
+}
 
 /* ---------- Séquences ---------- */
 const canvas = $('#stage'), ctx = canvas.getContext('2d');
@@ -174,8 +234,13 @@ const prog = $('#prog'), scrim = $('#scrim');
 let themeDark = false;
 function tick() {
   const y = lenis ? lenis.scroll : scrollY;
+  $('.bar')?.classList.toggle('scrolled', y > 80);
   let k = 0; for (let i = 1; i < tops.length; i++) if (y >= tops[i].top - VH) k = i;
   cur = k; const sc = SCENES[k], t = tops[k], prev = k ? SCENES[k - 1] : null;
+  $$('.menu-link').forEach((link, i) => {
+    if (i === k) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  });
   const p = clamp((y - t.top) / Math.max(1, t.h - VH));
   const u = prev && y < t.top ? sm(clamp((y - (t.top - VH)) / VH)) : 1;
   const key = `${k}|${p.toFixed(4)}|${u.toFixed(3)}`;
@@ -248,6 +313,7 @@ function buildText() {
 
 /* ---------- Démarrage ---------- */
 (async function init() {
+  buildMenu();
   manifest = await (await fetch('/seq/manifest.json')).json();
   toLoad = manifest.hero.frames + manifest.campus.frames;
   await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('400 100px "Instrument Serif"'), document.fonts.load('900 100px "Archivo Variable"'), document.fonts.ready]);
