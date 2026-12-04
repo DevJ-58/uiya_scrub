@@ -101,7 +101,27 @@ function put(c, b, rc, z, a) {
   const k = Math.max(rc.w / b.width, rc.h / b.height) * z, w = b.width * k, h = b.height * k;
   c.globalAlpha = a; c.drawImage(b, rc.x + (rc.w - w) / 2, rc.y + (rc.h - h) / 2, w, h);
 }
-function clipped(c, rc, fn) { c.save(); c.beginPath(); c.rect(rc.x, rc.y, rc.w, rc.h); c.clip(); fn(); c.restore(); }
+function clipped(c, rc, fn) {
+  c.save();
+  c.beginPath();
+  const fullness = Math.min(rc.w / VW, rc.h / VH);
+  const radius = rc.w === VW && rc.h === VH ? 0 : 28 * (1 - clamp(fullness * 1.25));
+  if (radius > 0 && typeof c.roundRect === 'function') c.roundRect(rc.x, rc.y, rc.w, rc.h, radius);
+  else c.rect(rc.x, rc.y, rc.w, rc.h);
+  c.clip();
+  fn();
+  c.restore();
+  if (radius > 0) {
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.5)';
+    c.lineWidth = 1;
+    c.beginPath();
+    if (typeof c.roundRect === 'function') c.roundRect(rc.x, rc.y, rc.w, rc.h, radius);
+    else c.rect(rc.x, rc.y, rc.w, rc.h);
+    c.stroke();
+    c.restore();
+  }
+}
 function frames(c, s, f, rc, z, a) { // image courante + fondu vers la suivante = fluidité entre deux images
   const i0 = Math.floor(f), a1 = f - i0, b0 = near(s, i0); if (b0) put(c, b0, rc, z, a);
   if (a1 > 0.02) { const b1 = near(s, i0 + 1); if (b1) put(c, b1, rc, z, a * a1); }
@@ -115,12 +135,16 @@ function depth(sc, p, ga) {
   const zs = 1 + 0.09 * p, zg = sc.dir > 0 ? 1 + 0.55 * p : 1 + 0.12 * p, ks = base * zs, kg = base * zg;
   put(ctx, b, RECT.full, zs, ga);
   const sh = (bh - sc.h0) * kg, gt = VH - sh; // sommet du sol à l'écran
-  if (!tw) { ctx.font = '400 100px "Instrument Serif"'; tw = ctx.measureText('UIYA').width / 100; }
+  if (!tw) { ctx.font = '900 100px "Archivo Variable"'; tw = ctx.measureText('UIYA').width / 100; }
   const fs = Math.min(VH * 0.74, (VW * 0.92) / tw) * (sc.dir > 0 ? 1 + 0.14 * p : 1), cap = fs * 0.7;
   const e = sc.dir > 0 ? sm(clamp(p / 0.5)) : sm(clamp((p - 0.08) / 0.5));
   const by = sc.dir > 0 ? gt + cap * 0.2 * (1 - e) - cap * 0.34 * clamp((p - 0.5) * 2) : gt - cap * 0.04 + cap * 1.02 * e;
   const al = sc.dir > 0 ? 1 - sm(clamp((p - 0.72) / 0.22)) : 1;
-  ctx.globalAlpha = ga * al; ctx.fillStyle = '#0d1630'; ctx.font = `400 ${fs}px "Instrument Serif"`; ctx.textAlign = 'center';
+  const mark = ctx.createLinearGradient(VW * 0.18, 0, VW * 0.82, 0);
+  mark.addColorStop(0, '#A81D3A');
+  mark.addColorStop(.45, '#5D1340');
+  mark.addColorStop(1, '#050649');
+  ctx.globalAlpha = ga * al; ctx.fillStyle = mark; ctx.font = `900 ${fs}px "Archivo Variable"`; ctx.textAlign = 'center';
   ctx.fillText('UIYA', VW / 2, by);
   octx.setTransform(K, 0, 0, K, 0, 0); octx.clearRect(0, 0, VW, VH); octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 1;
   octx.drawImage(b, 0, sc.h0, bw, bh - sc.h0, (VW - bw * kg) / 2, gt, bw * kg, sh);
@@ -134,7 +158,7 @@ function knock(sc, p, ga) {
   const s = seqs[sc.seq], f = p * (s?.n - 1 || 0), b = near(s, f); if (!b) return;
   const zp = sm(clamp((p - 0.14) / 0.62)), Z = 1 + 30 * zp * zp, fs = Math.min(VW * 0.4, VH * 0.8), by = VH * 0.5 + fs * 0.33;
   octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, off.width, off.height);
-  octx.setTransform(K, 0, 0, K, 0, 0); octx.font = `400 ${fs}px "Instrument Serif"`; octx.textAlign = 'left'; octx.fillStyle = '#000';
+  octx.setTransform(K, 0, 0, K, 0, 0); octx.font = `900 ${fs}px "Archivo Variable"`; octx.textAlign = 'left'; octx.fillStyle = '#000';
   const w2 = octx.measureText('2').width, w0 = octx.measureText('0').width, tot = octx.measureText('200+').width;
   const ox = VW / 2 - tot / 2 + w2 + w0 * 0.17, oy = by - fs * 0.33;
   const px = ox + (VW / 2 - ox) * zp, py = oy + (VH / 2 - oy) * zp;
@@ -147,6 +171,7 @@ function knock(sc, p, ga) {
 
 /* ---------- Boucle maître ---------- */
 const prog = $('#prog'), scrim = $('#scrim');
+let themeDark = false;
 function tick() {
   const y = lenis ? lenis.scroll : scrollY;
   let k = 0; for (let i = 1; i < tops.length; i++) if (y >= tops[i].top - VH) k = i;
@@ -173,6 +198,12 @@ function tick() {
       target = (rc.o * rc.w * rc.h) / (VW * VH);
     }
     ctx.globalAlpha = 1; scrimV += (target - scrimV) * 0.25; scrim.style.opacity = scrimV;
+    let desiredDark;
+    if (sc.fx === 'knock') desiredDark = p > 0.7;
+    else if (sc.fx === 'depth') desiredDark = false;
+    else desiredDark = themeDark ? target >= 0.45 : target >= 0.55;
+    themeDark = desiredDark;
+    document.body.dataset.theme = themeDark ? 'dark' : 'light';
     const lt = sc.fx === 'depth' && u > 0.5; document.body.classList.toggle('light', lt); scrim.classList.toggle('b', sc.fx === 'depth');
   }
   prog.style.transform = `scaleX(${clamp(y / (document.body.scrollHeight - VH))})`;
@@ -219,7 +250,7 @@ function buildText() {
 (async function init() {
   manifest = await (await fetch('/seq/manifest.json')).json();
   toLoad = manifest.hero.frames + manifest.campus.frames;
-  await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('400 100px "Instrument Serif"'), document.fonts.ready]);
+  await Promise.all([loadSeq('hero'), loadSeq('campus'), document.fonts.load('400 100px "Instrument Serif"'), document.fonts.load('900 100px "Archivo Variable"'), document.fonts.ready]);
   resize(); measure(); buildText();
   addEventListener('resize', () => { resize(); measure(); ScrollTrigger.refresh(); });
   ScrollTrigger.addEventListener('refresh', measure);
