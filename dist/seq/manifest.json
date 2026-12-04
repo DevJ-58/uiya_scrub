@@ -1,0 +1,58 @@
+{
+ "hero": {
+  "frames": 17,
+  "fps": 24,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/hero/"
+ },
+ "campus": {
+  "frames": 60,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/campus/"
+ },
+ "apprendre": {
+  "frames": 93,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/apprendre/"
+ },
+ "amphis": {
+  "frames": 144,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/amphis/"
+ },
+ "biblio": {
+  "frames": 119,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/biblio/"
+ },
+ "vie": {
+  "frames": 149,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/vie/"
+ },
+ "cite": {
+  "frames": 228,
+  "fps": 10,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/cite/"
+ },
+ "cloture": {
+  "frames": 38,
+  "fps": 24,
+  "w": 1024,
+  "h": 468,
+  "dir": "/seq/cloture/"
+ }
+}
