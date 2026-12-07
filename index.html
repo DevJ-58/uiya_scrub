@@ -4,72 +4,156 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>UIYA — Université Internationale de Yamoussoukro</title>
-  <meta name="description" content="Le campus de l'Université Internationale de Yamoussoukro : amphithéâtres, bibliothèque, cité universitaire, nouvelles filières." />
-  <meta name="theme-color" content="#0c1426" />
+  <meta name="description" content="Visitez le campus de l'Université Internationale de Yamoussoukro : amphithéâtres, bibliothèque, cité universitaire et sept nouvelles filières, de la licence au master." />
+  <meta name="theme-color" content="#070A3A" />
 </head>
-<body data-theme="light">
-  <img id="hero-lcp" src="/seq/hero/0001.webp" alt="" aria-hidden="true" fetchpriority="high" />
-  <canvas id="webgl-stage" aria-hidden="true"></canvas>
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div id="scrim" aria-hidden="true"></div>
-  <div id="ambient" aria-hidden="true"></div>
+<body>
+  <a class="skip" href="#contact">Aller au contact</a>
+
+  <div id="load" role="status" aria-live="polite">
+    <div class="load__word" aria-hidden="true"><span>U</span><span>I</span><span>Y</span><span>A</span></div>
+    <p class="load__count"><span class="load__pc">0</span>&nbsp;%</p>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+
   <header class="bar">
-    <a href="#hero" class="brand-pill" aria-label="UIYA — Accueil"><img src="/logo-uiya.jpeg" alt="UIYA" /></a>
-    <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu-overlay"><span>Menu</span><i class="menu-icon" aria-hidden="true"></i></button>
-    <i id="prog" aria-hidden="true"></i>
+    <a href="#hero" class="bar__brand" aria-label="UIYA, retour au début"><img src="/logo-uiya-embleme-blanc.png" alt="" width="522" height="200" /></a>
+    <p class="hud" aria-hidden="true"><b class="hud__fill"></b><span class="hud__num">01</span><span class="hud__name">Arrivée</span></p>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Ouvrir le menu">
+      <span class="burger__label" aria-hidden="true"><span>Menu</span><span>Fermer</span></span>
+      <span class="burger__icon" aria-hidden="true"><i></i><i></i></span>
+    </button>
   </header>
-  <div id="folio" aria-label="Folio">I / XI</div>
-  <div id="cur" aria-hidden="true"></div>
-  <div id="grain" aria-hidden="true"></div>
-  <div id="load" role="status"><span class="ln">UIYA</span><span class="pc">0</span></div>
-  <div id="menu-overlay" class="menu-overlay" role="dialog" aria-modal="true" aria-label="Menu principal" aria-hidden="true" inert>
-    <div class="menu-grid">
-      <nav class="menu-scenes" aria-label="Scènes"></nav>
-      <aside class="menu-card glass">
-        <p class="menu-kicker">Licence · Master</p>
-        <h2>Nouvelles filières</h2>
-        <ul><li>Mines</li><li>Pétrole</li><li>Transport &amp; logistique</li><li>Génie civil &amp; BTP</li><li>Agronomie</li><li>Numérique</li></ul>
-        <a class="menu-join" href="#contact">Rejoindre l’UIYA <span>→</span></a>
-      </aside>
+
+  <div id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Chapitres" hidden>
+    <div class="menu__backdrop" aria-hidden="true"><img alt="" /></div>
+    <nav class="menu__list" aria-label="Chapitres"></nav>
+    <figure class="menu__preview" aria-hidden="true">
+      <div class="menu__frame"><img alt="" /></div>
+      <figcaption><span class="menu__pnum">01</span><span class="menu__pname">Arrivée</span></figcaption>
+    </figure>
+    <div class="menu__foot">
+      <p>Licence et master à Yamoussoukro, Côte d’Ivoire.</p>
+      <a class="menu__cta" href="#contact">Nous contacter</a>
     </div>
-    <p class="menu-legal">Yamoussoukro · Côte d’Ivoire · Mentions légales</p>
   </div>
-  <main id="story"></main>
-  <canvas id="campus-3d" aria-label="Modèle 3D procédural du campus" hidden></canvas>
-  <div id="filieres-panel" class="filieres-panel" role="dialog" aria-modal="true" aria-label="Détails de la filière" hidden>
-    <button type="button" class="filieres-close" aria-label="Fermer">×</button>
-    <p>Licence · Master</p>
-    <h2 id="filieres-title"></h2>
-  </div>
-  <footer id="contact" class="footer">
-    <div class="footer-word" aria-hidden="true">UIYA</div>
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <img src="/logo-uiya.jpeg" alt="UIYA" />
-        <p>Université Internationale de Yamoussoukro — Licence et Master</p>
+
+  <!-- Scène fixe : un seul canvas (le « cadre » qui voyage de chapitre en chapitre) + un calque de texte par chapitre -->
+  <main class="stage">
+    <canvas class="stage__media" aria-hidden="true"></canvas>
+    <i class="stage__shade" aria-hidden="true"></i>
+
+    <section class="layer layer--hero" data-ch="hero" aria-label="Arrivée">
+      <div class="hero__copy">
+        <h1 class="hero__title" data-split>Université Internationale de&nbsp;Yamoussoukro</h1>
+        <p class="hero__lede">Un campus construit pour apprendre, au cœur de la capitale politique de la Côte d’Ivoire.</p>
       </div>
-      <nav class="footer-column" aria-label="Explorer">
-        <h2>Explorer</h2>
-        <a href="#hero">Accueil</a><a href="#manifeste">Manifeste</a><a href="#chiffres">En chiffres</a><a href="#campus">Campus</a><a href="#amphis">Amphithéâtres</a><a href="#filieres">Filières</a>
+      <p class="hero__cue" aria-hidden="true"><span>Faites défiler</span><i></i></p>
+    </section>
+
+    <section class="layer layer--manifeste" data-ch="manifeste" aria-label="Manifeste">
+      <p class="manifeste__text" data-split="plain">Depuis huit ans, l’UIYA forme une élite engagée et responsable. Ici, on apprend, on étudie et on vit au même endroit.</p>
+    </section>
+
+    <section class="layer layer--chiffres" data-ch="chiffres" aria-label="En chiffres">
+      <p class="chiffres__text" data-split>En huit ans, nous sommes passés de 300 à <span class="chiffres__n" data-count>300</span> étudiants.</p>
+      <div class="years" aria-hidden="true"><span>2018</span><i class="years__line"><b></b></i><span class="years__b">2026</span></div>
+    </section>
+
+    <section class="layer layer--campus" data-ch="campus" aria-label="Le campus">
+      <div class="split">
+        <h2 class="t-xl" data-split>Un campus ouvert sur l’horizon</h2>
+        <p class="body">Des blocs de deux étages reliés par de larges coursives, et des terrasses qui prolongent les salles de cours.</p>
+      </div>
+    </section>
+
+    <section class="layer layer--apprendre" data-ch="apprendre" aria-label="Apprendre">
+      <div class="side side--left">
+        <h2 class="t-l" data-split>Apprendre par la pratique</h2>
+        <p class="body">Des salles informatiques équipées et des cursus construits avec les métiers qu’ils préparent.</p>
+      </div>
+    </section>
+
+    <section class="layer layer--amphis" data-ch="amphis" aria-label="Amphithéâtres">
+      <p class="amphis__cap">places et plus dans chaque amphithéâtre</p>
+      <div class="split">
+        <h2 class="t-xl" data-split>Étudier dans de bonnes conditions</h2>
+        <p class="body">Des amphithéâtres lumineux et climatisés, pensés pour les grands effectifs.</p>
+      </div>
+    </section>
+
+    <section class="layer layer--biblio" data-ch="biblio" aria-label="Bibliothèque">
+      <div class="side side--right">
+        <ul class="shelf" aria-label="Rayons de la bibliothèque"><li>Droit</li><li>Gestion</li><li>Communication</li><li>Journalisme</li></ul>
+        <p class="body">Une bibliothèque rangée par filière, où chaque étudiant trouve son rayon.</p>
+      </div>
+    </section>
+
+    <section class="layer layer--filieres" data-ch="filieres" aria-label="Nouvelles filières">
+      <h2 class="t-m filieres__title" data-split>Sept nouvelles filières dans six domaines qui recrutent</h2>
+      <ul class="marquee">
+        <li>Mines</li><li>Pétrole</li><li>Transport et logistique</li><li>Génie civil et BTP</li><li>Agronomie</li><li>Numérique</li>
+      </ul>
+      <p class="filieres__cap">Licence et master dans chaque filière.</p>
+    </section>
+
+    <section class="layer layer--vie" data-ch="vie" aria-label="Vie de campus">
+      <div class="split">
+        <h2 class="t-l" data-split>Des lieux où l’on a envie de rester</h2>
+        <p class="body">Salles lumineuses et ventilées, toitures colorées, coins décorés par les étudiants : le campus se vit au quotidien.</p>
+      </div>
+    </section>
+
+    <section class="layer layer--cite" data-ch="cite" aria-label="Cité universitaire">
+      <h2 class="t-l cite__title" data-split>Vivre sur place, en sécurité</h2>
+      <ol class="cite__steps">
+        <li>Des chambres équipées et des sanitaires dans chaque bâtiment.</li>
+        <li>Une vidéosurveillance qui couvre la cité jour et nuit.</li>
+        <li>Et des salles ouvertes pour réviser le soir.</li>
+      </ol>
+    </section>
+
+    <section class="layer layer--fin" data-ch="fin" aria-label="Rejoindre l’UIYA">
+      <div class="split">
+        <h2 class="t-l" data-split>Une élite engagée et responsable</h2>
+        <a class="fin__cta" href="#contact">Préparer ma candidature</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Piste de défilement : sa hauteur fixe la durée du récit ; les ancres servent au menu -->
+  <div id="track" aria-hidden="true"></div>
+
+  <footer id="contact" class="foot">
+    <div class="foot__grid">
+      <div class="foot__brand">
+        <img src="/logo-uiya-blanc.png" alt="UIYA, Université Internationale de Yamoussoukro" width="522" height="340" />
+        <p>Université Internationale de Yamoussoukro. Licence et master.</p>
+      </div>
+      <nav class="foot__col" aria-label="Le campus">
+        <h2>Le campus</h2>
+        <a href="#campus">Le campus</a><a href="#amphis">Amphithéâtres</a><a href="#biblio">Bibliothèque</a><a href="#cite">Cité universitaire</a>
       </nav>
-      <nav class="footer-column" aria-label="Formations">
+      <nav class="foot__col" aria-label="Formations">
         <h2>Formations</h2>
-        <a href="#filieres">Mines</a><a href="#filieres">Pétrole</a><a href="#filieres">Transport &amp; logistique</a><a href="#filieres">Génie civil &amp; BTP</a><a href="#filieres">Agronomie</a><a href="#filieres">Numérique</a>
+        <a href="#filieres">Mines</a><a href="#filieres">Pétrole</a><a href="#filieres">Transport et logistique</a><a href="#filieres">Génie civil et BTP</a><a href="#filieres">Agronomie</a><a href="#filieres">Numérique</a>
       </nav>
-      <address class="footer-column footer-contact">
+      <address class="foot__col">
         <h2>Contact</h2>
-        <p>Adresse : <b>TODO</b></p>
-        <p>Téléphone : <b>TODO</b></p>
-        <p>E-mail : <b>TODO</b></p>
-        <p>Réseaux : <b>TODO</b></p>
+        <p>Yamoussoukro, Côte d’Ivoire</p>
+        <p>Téléphone : <b>à compléter</b></p>
+        <p>E-mail : <b>à compléter</b></p>
       </address>
     </div>
-    <div class="footer-bottom">
-      <p>© 2026 UIYA · Tous droits réservés</p>
-      <a class="back-top" href="#hero">Retour en haut ↑</a>
-      <p>Conception : &lt;/DevJ&gt;</p>
+    <div class="foot__word" aria-hidden="true">UIYA</div>
+    <div class="foot__bottom">
+      <p>© 2026 UIYA</p>
+      <a href="#hero">Revenir au début</a>
+      <p>Conception &lt;/DevJ&gt;</p>
     </div>
   </footer>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
