@@ -19,6 +19,8 @@ const amb = document.createElement('canvas'); // minuscule : agrandi, il devient
 amb.width = 48; amb.height = 27;
 const actx = amb.getContext('2d');
 let VW = innerWidth, VH = innerHeight, DPR = 1;
+// écrans tactiles : moins de pixels et pas de filtre de flou, pour garder 60 i/s pendant le défilement
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export const G = { x: 0, y: 0, w: 1, h: 1, r: 0, pill: 0, lock: 1 };
@@ -83,11 +85,16 @@ export class Stage {
     for (const L of this.layers) if (L.mode === 'rise' && L.s.a > 0.003) { this.dirty = true; break; }
   }
 
+  /* la scène fait 100lvh : la barre d'adresse mobile qui apparaît ou disparaît ne change pas sa taille,
+     donc on ne réalloue le canvas que si la scène change vraiment (rotation, fenêtre redimensionnée) */
   resize() {
-    VW = innerWidth; VH = innerHeight;
-    DPR = Math.min(devicePixelRatio || 1, 1.75, 2600 / VW);
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
+    if (this.sized && w === VW && h === VH) return false;
+    this.sized = true; VW = w; VH = h;
+    DPR = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 1.75, 2600 / VW);
     for (const c of [this.canvas, off]) { c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR); }
     this.dirty = true;
+    return true;
   }
 
   draw() {
@@ -110,7 +117,7 @@ export class Stage {
         c.save();
         c.globalAlpha = 0.55 * top.s.a * area * (1 - fullness);
         c.imageSmoothingQuality = 'high';
-        c.filter = 'blur(2px) saturate(1.3)';
+        if (!TOUCH) c.filter = 'blur(2px) saturate(1.3)';
         c.drawImage(amb, -VW * 0.1 + this.mx * 30, -VH * 0.1 + this.my * 30, VW * 1.2, VH * 1.2);
         c.restore();
       }
@@ -146,7 +153,7 @@ export class Stage {
     const g = frames(c, seq, f, 0, 0, VW, VH, z, s.a, this.ox, this.oy);
     if (!g) return;
     const hy = g.dy + L.opts.horizon * g.k;
-    if (!wordRatio) { c.font = '900 100px "Playfair Display"'; wordRatio = c.measureText('UIYA').width / 100; }
+    if (!wordRatio) { c.font = '900 100px "Archivo Variable"'; c.fontStretch = 'semi-expanded'; wordRatio = c.measureText('UIYA').width / 100; }
     const fs = Math.min(VH * 0.56, (VW * 0.9) / wordRatio), cap = fs * 0.72;
     const m = Math.max(s.m, s.intro || 0);
     const base = hy + cap * 1.02 - cap * 1.1 * m;
@@ -156,7 +163,7 @@ export class Stage {
     grad.addColorStop(1, '#3A0F33');
     c.globalAlpha = s.a;
     c.fillStyle = grad;
-    c.font = `900 ${fs}px "Playfair Display"`;
+    c.font = `900 ${fs}px "Archivo Variable"`; c.fontStretch = 'semi-expanded';
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     c.fillText('UIYA', wx, wy);
@@ -198,7 +205,7 @@ export class Stage {
     octx.setTransform(DPR, 0, 0, DPR, 0, 0);
     octx.globalCompositeOperation = 'source-over';
     octx.clearRect(0, 0, VW, VH);
-    octx.font = `900 ${fs}px "Playfair Display"`;
+    octx.font = `900 ${fs}px "Archivo Variable"`; octx.fontStretch = 'semi-expanded';
     octx.textAlign = 'left';
     octx.textBaseline = 'alphabetic';
     const tot = octx.measureText('200+').width, w2 = octx.measureText('2').width, w0 = octx.measureText('0').width;

@@ -1,5 +1,4 @@
 import './style.css';
-import '@fontsource/playfair-display/900.css';
 import '@fontsource-variable/archivo/wdth.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -10,6 +9,9 @@ import { Stage, G } from './core/stage.js';
 import { createMenu } from './core/menu.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
+// la barre d'adresse mobile ne doit pas recalculer les déclencheurs en plein défilement
+ScrollTrigger.config({ ignoreMobileResize: true });
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (import.meta.env.DEV) Object.assign(window, { gsap, ScrollTrigger });
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
@@ -67,7 +69,7 @@ let lenis = null, introDone = false;
     M[c.id] = { f: 0, z: 1, a: 0, m: 0, intro: 0, zp: 0, under: 0 };
     stage.add({ seq, mode: c.mode, s: M[c.id], opts: c.opts });
   }
-  await Promise.all([hero.done, document.fonts.load('900 100px "Playfair Display"'), document.fonts.ready]);
+  await Promise.all([hero.done, document.fonts.load('800 100px "Archivo Variable"'), document.fonts.ready]);
   pc.textContent = '100';
 
   /* texte découpé en mots (après les polices, pour des mesures justes) */
@@ -115,7 +117,7 @@ let lenis = null, introDone = false;
     stage.draw();
   });
   let rz;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => stage.resize(), 100); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => stage.resize() && stage.draw(), 60); });
 
   /* l'ouverture, seul moment joué au temps */
   const intro = gsap.timeline({ defaults: { ease: 'expo.inOut' }, onComplete: () => (introDone = true) });
@@ -149,7 +151,8 @@ function build(tall) {
     defaults: { ease: 'none' },
     onUpdate: dirty,
     scrollTrigger: {
-      trigger: '#track', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true,
+      trigger: '#track', start: 'top top', end: 'bottom bottom', // au doigt, le défilement natif arrive par à-coups : un léger lissage (0,6 s) rend le récit continu
+      scrub: TOUCH ? 0.6 : true, invalidateOnRefresh: true,
       onUpdate: (st) => hud(st.progress * TOTAL)
     }
   });

@@ -23,6 +23,10 @@ une **timeline GSAP unique**, scrubée sur toute la piste, fait tout avancer.
   nuages `public/clouds/` qui dérivent devant le mot UIYA.
 - Logos détourés : `public/logo-uiya-embleme-blanc.png` (barre), `logo-uiya-blanc.png` (pied de page),
   `logo-uiya.png` (couleur, fond transparent, pour fonds clairs).
+- Typographie : une seule famille sans empattement, Archivo (variable en graisse et en largeur), proche du logo :
+  titres en Archivo 800 étroit (76 %, comme « UNIVERSITÉ INTERNATIONALE »), mot UIYA en 900 élargi.
+- Mobile : scène en `100lvh` (la barre d'adresse ne redimensionne plus le canvas), scrub lissé à 0,6 s au doigt,
+  pas de grain ni de flou d'arrière-plan, densité de pixels limitée à 1,5.
 - `src/core/menu.js` : menu plein écran avec aperçu du chapitre survolé.
 - `src/core/frames.js` : séquences `public/seq/<nom>/NNNN.webp` chargées par priorité (chapitre suivant en tête).
 - Ancres `#hero`, `#campus`… générées dans la piste pour le menu et le pied de page.
